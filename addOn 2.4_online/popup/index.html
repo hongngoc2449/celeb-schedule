@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Popups</title>
+    <style>
+        body {
+            width: 420px;
+            min-height: 300px;
+            padding: 20px;
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background-color: #f8f9fa;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 18px;
+        }
+        h2 {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+        input, select {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 13px;
+        }
+        label.field {
+            display: block;
+            margin-top: 8px;
+            font-size: 12px;
+            color: #444;
+            font-weight: 700;
+        }
+        .check {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 8px 0;
+            font-size: 13px;
+        }
+        .check input {
+            width: auto;
+            margin: 0;
+        }
+        #gformStatus {
+            min-height: 18px;
+            font-size: 12px;
+            color: #333;
+        }
+        hr {
+            border: 0;
+            border-top: 1px solid #ddd;
+            margin: 16px 0;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 12px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .debug-btn {
+            background: #6c757d;
+            margin-top: 10px;
+        }
+        .debug-btn:hover {
+            background: #545b62;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Browser Controller</h1>
+    <h2 id="currentProfile"></h2>
+    <input id="profile" placeholder="Enter profile name..." />
+    <button id="btn">Set Profile</button>
+    <button id="reconnect">Reconnect</button>
+
+    <hr>
+    <h1>Điền Google Form</h1>
+    <label class="field" for="gformUrl">Link form</label>
+    <input id="gformUrl" placeholder="https://docs.google.com/forms/d/e/.../viewform" />
+    <label class="field" for="gformArtist">Nghệ sĩ support</label>
+    <input id="gformArtist" placeholder="Tên nghệ sĩ" />
+    <label class="field" for="gformFansite">Tên fansite/ cá nhân</label>
+    <input id="gformFansite" placeholder="Tên fansite hoặc cá nhân" />
+    <label class="field" for="gformMail">Mail liên hệ</label>
+    <input id="gformMail" placeholder="email@domain.com" />
+    <label class="field" for="gformCategory">Đăng ký hạng mục</label>
+    <select id="gformCategory">
+        <option value="Booth">Booth</option>
+        <option value="Phướn">Phướn</option>
+        <option value="Cả 2">Cả 2</option>
+    </select>
+    <label class="check">
+        <input id="gformSaveEmail" type="checkbox" />
+        Lưu email tài khoản Google đang đăng nhập
+    </label>
+    <label class="check">
+        <input id="gformSubmit" type="checkbox" />
+        Gửi form sau khi điền
+    </label>
+    <button id="gformSave" type="button">Lưu nội dung</button>
+    <button id="gformFill" type="button">Mở và điền form</button>
+    <p id="gformStatus"></p>
+    <script src="script.js"></script>
+
+</body>
+
+</html>

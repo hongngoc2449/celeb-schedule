@@ -25,6 +25,7 @@ import {
 
 interface Props {
   initialSchedules: ScheduleItem[];
+  initialVisibleMonths?: number[];
 }
 
 const DEFAULT_FORM: Partial<ScheduleItem> = {
@@ -49,10 +50,15 @@ const DEFAULT_FORM: Partial<ScheduleItem> = {
   note: '',
 };
 
-export default function ScheduleManagerClient({ initialSchedules }: Props) {
+export default function ScheduleManagerClient({
+  initialSchedules,
+  initialVisibleMonths = [11, 12],
+}: Props) {
   const [schedules, setSchedules] = useState<ScheduleItem[]>(initialSchedules);
   const [search, setSearch] = useState('');
   const [filterMonth, setFilterMonth] = useState<'ALL' | 11 | 12>('ALL');
+  const [visibleMonths, setVisibleMonths] = useState<number[]>(initialVisibleMonths);
+  const [savingMonths, setSavingMonths] = useState(false);
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -67,6 +73,40 @@ export default function ScheduleManagerClient({ initialSchedules }: Props) {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3000);
   };
+
+  /**
+   * Bật/tắt tháng trên trang public. Luôn giữ ít nhất 1 tháng.
+   * @param {number} month Tháng cần đổi.
+   */
+  async function toggleVisibleMonth(month: number) {
+    const isVisible = visibleMonths.includes(month);
+    if (isVisible && visibleMonths.length <= 1) {
+      showToast('Phải hiện ít nhất 1 tháng trên trang lịch');
+      return;
+    }
+    const next = isVisible
+      ? visibleMonths.filter((value) => value !== month)
+      : [...visibleMonths, month].sort((left, right) => left - right);
+    setSavingMonths(true);
+    try {
+      const response = await fetch('/api/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ visibleScheduleMonths: next }),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || 'Không lưu được trạng thái tháng');
+      }
+      setVisibleMonths(next);
+      showToast(isVisible ? `Đã ẩn Tháng ${month} trên trang public` : `Đã hiện Tháng ${month} trên trang public`);
+    } catch (error) {
+      console.error('Save visible months failed:', error);
+      showToast(error instanceof Error ? error.message : 'Không lưu được trạng thái tháng');
+    } finally {
+      setSavingMonths(false);
+    }
+  }
 
   const openCreateModal = () => {
     setEditingItem(null);
@@ -204,6 +244,38 @@ export default function ScheduleManagerClient({ initialSchedules }: Props) {
           <Plus className="w-4 h-4" />
           <span>Thêm Sự Kiện Mới</span>
         </button>
+      </div>
+
+      {/* Hiện/ẩn tháng trên trang public */}
+      <div className="neo-box p-4 bg-white space-y-3">
+        <div>
+          <h2 className="text-sm font-black uppercase text-black font-cocogoose">Hiện tháng trên trang lịch</h2>
+          <p className="mt-1 text-xs font-semibold text-gray-600">
+            Tắt tháng để ẩn khỏi trang public. Admin vẫn xem/sửa đủ sự kiện bên dưới.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {[11, 12].map((month) => {
+            const on = visibleMonths.includes(month);
+            return (
+              <button
+                key={month}
+                type="button"
+                disabled={savingMonths}
+                onClick={() => toggleVisibleMonth(month)}
+                className={`neo-btn px-3 py-1.5 text-xs disabled:opacity-60 ${
+                  on
+                    ? month === 11
+                      ? 'bg-brand-yellow text-black'
+                      : 'bg-brand-green text-white'
+                    : 'bg-gray-200 text-gray-600 line-through'
+                }`}
+              >
+                {on ? `Đang hiện T${month}` : `Đang ẩn T${month}`}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Search & Month Filters */}

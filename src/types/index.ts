@@ -72,6 +72,8 @@ export interface CelebrityProfile {
   };
   siteTexts?: Record<string, string>;
   stackImages?: string[];
+  /** Các tháng lịch hiển thị trên trang public. Thiếu thì mặc định 11 và 12. */
+  visibleScheduleMonths?: number[];
 }
 
 export interface SiteTextDefinition {

@@ -4,6 +4,7 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import { ScheduleItem, CelebrityProfile } from '@/types';
 import { getSiteText } from '@/lib/siteTexts';
+import { resolveVisibleScheduleMonths, scheduleMonthLabel } from '@/lib/scheduleMonths';
 import {
   Calendar,
   Search,
@@ -30,17 +31,33 @@ interface Props {
 
 export default function ScheduleBoard({ initialSchedules, profile }: Props) {
   const t = (id: string) => getSiteText(profile?.siteTexts, id);
-  const [schedules] = useState<ScheduleItem[]>(initialSchedules);
-  const [selectedMonth, setSelectedMonth] = useState<'ALL' | 11 | 12>('ALL');
+  const visibleMonthsKey = (profile?.visibleScheduleMonths || []).join(',');
+  const visibleMonths = useMemo(
+    () => resolveVisibleScheduleMonths(profile),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [visibleMonthsKey]
+  );
+  const publicSchedules = useMemo(
+    () => initialSchedules.filter((item) => visibleMonths.includes(item.month)),
+    [initialSchedules, visibleMonths]
+  );
+  const [schedules] = useState<ScheduleItem[]>(publicSchedules);
+  const [selectedMonth, setSelectedMonth] = useState<'ALL' | number>('ALL');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
   // Selected event for Right-side Detail Panel (default to first event)
-  const [activeEvent, setActiveEvent] = useState<ScheduleItem>(initialSchedules[2] || initialSchedules[0]);
+  const [activeEvent, setActiveEvent] = useState<ScheduleItem>(publicSchedules[0] || initialSchedules[0]);
   const [copiedLink, setCopiedLink] = useState(false);
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
 
   const detailPanelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (selectedMonth !== 'ALL' && !visibleMonths.includes(selectedMonth)) {
+      setSelectedMonth('ALL');
+    }
+  }, [selectedMonth, visibleMonths]);
 
   useEffect(() => {
     if (!mobileDetailOpen) return;
@@ -80,7 +97,6 @@ export default function ScheduleBoard({ initialSchedules, profile }: Props) {
     });
   }, [schedules, selectedMonth, selectedCategory, searchQuery]);
 
-  // Separate November & December
   const novEvents = filteredSchedules.filter((s) => s.month === 11);
   const decEvents = filteredSchedules.filter((s) => s.month === 12);
 
@@ -172,38 +188,40 @@ export default function ScheduleBoard({ initialSchedules, profile }: Props) {
           {/* Filter Bar */}
           <div className="neo-box p-4 bg-white max-w-5xl mx-auto space-y-3">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-              {/* Month Tabs */}
+              {/* Month Tabs — chỉ hiện tháng admin đang bật */}
               <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
-                <button
-                  onClick={() => setSelectedMonth('ALL')}
-                  className={`neo-btn px-3.5 py-1.5 text-xs sm:text-sm whitespace-nowrap ${
-                    selectedMonth === 'ALL'
-                      ? 'bg-brand-red text-white'
-                      : 'bg-white hover:bg-gray-100 text-black'
-                  }`}
-                >
-                  {t('schedule_tab_all')} ({schedules.length})
-                </button>
-                <button
-                  onClick={() => setSelectedMonth(11)}
-                  className={`neo-btn px-3.5 py-1.5 text-xs sm:text-sm whitespace-nowrap ${
-                    selectedMonth === 11
-                      ? 'bg-brand-yellow text-black font-black'
-                      : 'bg-white hover:bg-amber-100 text-black'
-                  }`}
-                >
-                  {t('schedule_tab_nov')} ({schedules.filter((s) => s.month === 11).length})
-                </button>
-                <button
-                  onClick={() => setSelectedMonth(12)}
-                  className={`neo-btn px-3.5 py-1.5 text-xs sm:text-sm whitespace-nowrap ${
-                    selectedMonth === 12
-                      ? 'bg-brand-green text-white font-black'
-                      : 'bg-white hover:bg-emerald-100 text-black'
-                  }`}
-                >
-                  {t('schedule_tab_dec')} ({schedules.filter((s) => s.month === 12).length})
-                </button>
+                {visibleMonths.length > 1 && (
+                  <button
+                    onClick={() => setSelectedMonth('ALL')}
+                    className={`neo-btn px-3.5 py-1.5 text-xs sm:text-sm whitespace-nowrap ${
+                      selectedMonth === 'ALL'
+                        ? 'bg-brand-red text-white'
+                        : 'bg-white hover:bg-gray-100 text-black'
+                    }`}
+                  >
+                    {t('schedule_tab_all')} ({schedules.length})
+                  </button>
+                )}
+                {visibleMonths.map((month) => (
+                  <button
+                    key={month}
+                    onClick={() => setSelectedMonth(month)}
+                    className={`neo-btn px-3.5 py-1.5 text-xs sm:text-sm whitespace-nowrap ${
+                      selectedMonth === month
+                        ? month === 11
+                          ? 'bg-brand-yellow text-black font-black'
+                          : 'bg-brand-green text-white font-black'
+                        : 'bg-white hover:bg-gray-100 text-black'
+                    }`}
+                  >
+                    {month === 11
+                      ? t('schedule_tab_nov')
+                      : month === 12
+                        ? t('schedule_tab_dec')
+                        : scheduleMonthLabel(month)}{' '}
+                    ({schedules.filter((item) => item.month === month).length})
+                  </button>
+                ))}
               </div>
 
               {/* Search Bar */}
@@ -276,7 +294,7 @@ export default function ScheduleBoard({ initialSchedules, profile }: Props) {
                 {/* LIST OF EVENTS */}
                 <div className="space-y-6">
                   {/* NOVEMBER */}
-                  {(selectedMonth === 'ALL' || selectedMonth === 11) && (
+                  {visibleMonths.includes(11) && (selectedMonth === 'ALL' || selectedMonth === 11) && (
                     <div className="space-y-2.5">
                       <div className="flex items-center gap-2 pb-1 border-b-2 border-dashed border-gray-300">
                         <span className="neo-sticker bg-brand-yellow text-black text-xs font-black">
@@ -359,7 +377,7 @@ export default function ScheduleBoard({ initialSchedules, profile }: Props) {
                   )}
 
                   {/* DECEMBER */}
-                  {(selectedMonth === 'ALL' || selectedMonth === 12) && (
+                  {visibleMonths.includes(12) && (selectedMonth === 'ALL' || selectedMonth === 12) && (
                     <div className="space-y-2.5">
                       <div className="flex items-center gap-2 pb-1 border-b-2 border-dashed border-gray-300">
                         <span className="neo-sticker bg-brand-green text-white text-xs font-black">

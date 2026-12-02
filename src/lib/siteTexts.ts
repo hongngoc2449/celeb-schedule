@@ -156,7 +156,7 @@ export const SITE_TEXT_DEFINITIONS: SiteTextDefinition[] = [
     section: 'Lịch Trình',
     location: 'Mô tả mục Lịch Trình',
     defaultValue:
-      'Lịch trình biểu diễn, shooting và sự kiện chính thức tháng 11 & 12/2026 của Chủ Tịch Mai.',
+      'Lịch trình biểu diễn, shooting và sự kiện chính thức của Chủ Tịch Mai (theo tháng đang mở trên trang).',
   },
   {
     id: 'schedule_tab_all',
@@ -191,7 +191,7 @@ export const SITE_TEXT_DEFINITIONS: SiteTextDefinition[] = [
   {
     id: 'schedule_postit_title',
     section: 'Lịch Trình',
-    location: 'Mẩu giấy note dán góc bảng lịch',
+    location: 'Legacy — post-it giờ tự ghép từ tháng đang hiện (không dùng trên UI)',
     defaultValue: 'THÁNG 11 & 12 ★ 2026 ✔',
   },
   {

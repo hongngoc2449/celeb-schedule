@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { ScheduleItem, CelebrityProfile } from '@/types';
 import { getSiteText } from '@/lib/siteTexts';
 import {
+  formatSchedulePostitLabel,
   resolveVisibleScheduleMonths,
   scheduleMonthLabel,
   scheduleMonthToneClass,
@@ -105,6 +106,8 @@ export default function ScheduleBoard({ initialSchedules, profile }: Props) {
     month,
     events: filteredSchedules.filter((item) => item.month === month),
   }));
+
+  const postitLabel = formatSchedulePostitLabel(visibleMonths, publicSchedules);
 
   const handleSelectEvent = (item: ScheduleItem) => {
     setActiveEvent(item);
@@ -218,11 +221,7 @@ export default function ScheduleBoard({ initialSchedules, profile }: Props) {
                         : 'bg-white hover:bg-gray-100 text-black'
                     }`}
                   >
-                    {month === 11
-                      ? t('schedule_tab_nov')
-                      : month === 12
-                        ? t('schedule_tab_dec')
-                        : scheduleMonthLabel(month)}{' '}
+                    {scheduleMonthLabel(month)}{' '}
                     ({schedules.filter((item) => item.month === month).length})
                   </button>
                 ))}
@@ -287,10 +286,10 @@ export default function ScheduleBoard({ initialSchedules, profile }: Props) {
                     <GeoSquare className="w-3.5 h-3.5" color="#D97706" />
                   </div>
 
-                  {/* Post-it Note */}
-                  <div className="bg-[#fff382] border-2 border-black p-2.5 rounded shadow-brutal rotate-[4deg] text-center min-w-[110px]">
-                    <span className="text-xs sm:text-sm font-black text-brand-red block font-cocogoose">
-                      {t('schedule_postit_title')}
+                  {/* Post-it Note — tháng/năm theo visibleScheduleMonths */}
+                  <div className="bg-[#fff382] border-2 border-black p-2.5 rounded shadow-brutal rotate-[4deg] text-center min-w-[110px] max-w-[200px]">
+                    <span className="text-xs sm:text-sm font-black text-brand-red block font-cocogoose leading-snug">
+                      {postitLabel}
                     </span>
                   </div>
                 </div>

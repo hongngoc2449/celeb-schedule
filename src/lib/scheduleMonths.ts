@@ -60,20 +60,76 @@ export function scheduleMonthLabel(month: number): string {
 }
 
 /**
+ * Chuỗi tháng gọn cho post-it (vd: "11 & 12", "12 · 1 · 3").
+ * @param {number[]} months Tháng đã sắp.
+ * @returns {string}
+ */
+export function formatScheduleMonthsShort(months: number[]): string {
+  const sorted = sortScheduleMonths(months);
+  if (sorted.length === 0) return '';
+  if (sorted.length === 1) return String(sorted[0]);
+  if (sorted.length === 2) return `${sorted[0]} & ${sorted[1]}`;
+  return sorted.join(' · ');
+}
+
+/**
+ * Nhãn post-it góc bảng lịch theo tháng đang hiện + năm từ dữ liệu.
+ * @param {number[]} visibleMonths Tháng public.
+ * @param {ScheduleItem[]} schedules Sự kiện (để lấy năm).
+ * @returns {string}
+ */
+export function formatSchedulePostitLabel(
+  visibleMonths: number[],
+  schedules: ScheduleItem[] = []
+): string {
+  const months = sortScheduleMonths(visibleMonths);
+  const monthPart = formatScheduleMonthsShort(months) || '—';
+  const years = [
+    ...new Set(
+      schedules
+        .filter((item) => months.includes(item.month) && Number.isFinite(item.year))
+        .map((item) => Number(item.year))
+        .sort((left, right) => left - right)
+    ),
+  ];
+  const yearPart =
+    years.length === 0
+      ? String(new Date().getFullYear())
+      : years.length === 1
+        ? String(years[0])
+        : `${years[0]}–${years[years.length - 1]}`;
+  return `THÁNG ${monthPart} ★ ${yearPart} ✔`;
+}
+
+/**
  * Class màu sticker / tab theo tháng.
  * @param {number} month Số tháng.
  * @param {'tab' | 'sticker'} kind Kiểu UI.
  * @returns {string}
  */
 export function scheduleMonthToneClass(month: number, kind: 'tab' | 'sticker' = 'tab'): string {
+  // Class strings must stay complete so Tailwind JIT can pick them up (also scanned via src/lib).
   if (month === 11) {
-    return kind === 'sticker' ? 'bg-brand-yellow text-black' : 'bg-brand-yellow text-black font-black';
+    return kind === 'sticker'
+      ? 'bg-brand-yellow text-black'
+      : 'bg-brand-yellow text-black font-black';
   }
   if (month === 12) {
-    return kind === 'sticker' ? 'bg-brand-green text-white' : 'bg-brand-green text-white font-black';
+    return kind === 'sticker'
+      ? 'bg-brand-green text-white'
+      : 'bg-brand-green text-white font-black';
   }
   if (month <= 3) {
-    return kind === 'sticker' ? 'bg-brand-blue text-white' : 'bg-brand-blue text-white font-black';
+    return kind === 'sticker'
+      ? 'bg-brand-blue text-white'
+      : 'bg-brand-blue text-white font-black';
   }
-  return kind === 'sticker' ? 'bg-black text-white' : 'bg-black text-white font-black';
+  if (month <= 6) {
+    return kind === 'sticker'
+      ? 'bg-brand-purple text-black'
+      : 'bg-brand-purple text-black font-black';
+  }
+  return kind === 'sticker'
+    ? 'bg-brand-amber text-black'
+    : 'bg-brand-amber text-black font-black';
 }

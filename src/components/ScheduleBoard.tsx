@@ -4,7 +4,11 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import { ScheduleItem, CelebrityProfile } from '@/types';
 import { getSiteText } from '@/lib/siteTexts';
-import { resolveVisibleScheduleMonths, scheduleMonthLabel } from '@/lib/scheduleMonths';
+import {
+  resolveVisibleScheduleMonths,
+  scheduleMonthLabel,
+  scheduleMonthToneClass,
+} from '@/lib/scheduleMonths';
 import {
   Calendar,
   Search,
@@ -97,8 +101,10 @@ export default function ScheduleBoard({ initialSchedules, profile }: Props) {
     });
   }, [schedules, selectedMonth, selectedCategory, searchQuery]);
 
-  const novEvents = filteredSchedules.filter((s) => s.month === 11);
-  const decEvents = filteredSchedules.filter((s) => s.month === 12);
+  const eventsByMonth = visibleMonths.map((month) => ({
+    month,
+    events: filteredSchedules.filter((item) => item.month === month),
+  }));
 
   const handleSelectEvent = (item: ScheduleItem) => {
     setActiveEvent(item);
@@ -208,9 +214,7 @@ export default function ScheduleBoard({ initialSchedules, profile }: Props) {
                     onClick={() => setSelectedMonth(month)}
                     className={`neo-btn px-3.5 py-1.5 text-xs sm:text-sm whitespace-nowrap ${
                       selectedMonth === month
-                        ? month === 11
-                          ? 'bg-brand-yellow text-black font-black'
-                          : 'bg-brand-green text-white font-black'
+                        ? scheduleMonthToneClass(month, 'tab')
                         : 'bg-white hover:bg-gray-100 text-black'
                     }`}
                   >
@@ -293,36 +297,42 @@ export default function ScheduleBoard({ initialSchedules, profile }: Props) {
 
                 {/* LIST OF EVENTS */}
                 <div className="space-y-6">
-                  {/* NOVEMBER */}
-                  {visibleMonths.includes(11) && (selectedMonth === 'ALL' || selectedMonth === 11) && (
-                    <div className="space-y-2.5">
+                  {eventsByMonth
+                    .filter(({ month }) => selectedMonth === 'ALL' || selectedMonth === month)
+                    .map(({ month, events }) => (
+                    <div key={month} className="space-y-2.5">
                       <div className="flex items-center gap-2 pb-1 border-b-2 border-dashed border-gray-300">
-                        <span className="neo-sticker bg-brand-yellow text-black text-xs font-black">
-                          THÁNG 11
+                        <span className={`neo-sticker text-xs font-black ${scheduleMonthToneClass(month, 'sticker')}`}>
+                          THÁNG {month}
                         </span>
                       </div>
 
-                      {novEvents.length === 0 ? (
+                      {events.length === 0 ? (
                         <p className="text-xs text-gray-400 italic py-2">Không tìm thấy sự kiện nào.</p>
                       ) : (
-                        novEvents.map((item) => {
+                        events.map((item) => {
                           const isSelected = activeEvent?.id === item.id;
+                          const selectedRing = month === 12
+                            ? 'bg-emerald-100 border-black shadow-brutal translate-x-1 ring-2 ring-brand-green'
+                            : month === 11
+                              ? 'bg-amber-100 border-black shadow-brutal translate-x-1 ring-2 ring-brand-red'
+                              : 'bg-sky-100 border-black shadow-brutal translate-x-1 ring-2 ring-brand-blue';
+                          const dateColor = month === 12 ? 'text-[#218c54]' : month === 11 ? 'text-[#e84118]' : 'text-[#1e5bb8]';
+                          const selectedChevron = month === 12 ? 'text-brand-green translate-x-0.5' : month === 11 ? 'text-brand-red translate-x-0.5' : 'text-brand-blue translate-x-0.5';
                           return (
                             <div
                               key={item.id}
                               onClick={() => handleSelectEvent(item)}
                               className={`p-2.5 rounded-xl border-2 cursor-pointer transition-all flex items-start gap-3 ${
                                 isSelected
-                                  ? 'bg-amber-100 border-black shadow-brutal translate-x-1 ring-2 ring-brand-red'
-                                  : 'border-gray-200 hover:border-black hover:bg-amber-50/70 hover:shadow-brutal-sm'
+                                  ? selectedRing
+                                  : 'border-gray-200 hover:border-black hover:bg-gray-50 hover:shadow-brutal-sm'
                               }`}
                             >
-                              {/* Date Display */}
-                              <span className="text-base sm:text-lg font-black text-[#e84118] whitespace-nowrap font-cocogoose min-w-[70px]">
+                              <span className={`text-base sm:text-lg font-black whitespace-nowrap font-cocogoose min-w-[70px] ${dateColor}`}>
                                 {item.dateDisplay}
                               </span>
 
-                              {/* Content */}
                               <div className="flex-1 space-y-1">
                                 <div className="flex flex-wrap items-center gap-1.5">
                                   {item.category === 'STAGE' && (
@@ -343,7 +353,6 @@ export default function ScheduleBoard({ initialSchedules, profile }: Props) {
                                   )}
                                 </div>
 
-                                {/* Location */}
                                 {item.location && (
                                   <div>
                                     <span
@@ -361,11 +370,10 @@ export default function ScheduleBoard({ initialSchedules, profile }: Props) {
                                 )}
                               </div>
 
-                              {/* Arrow icon */}
                               <div className="self-center">
                                 <ChevronRight
                                   className={`w-4 h-4 transition-transform ${
-                                    isSelected ? 'text-brand-red translate-x-0.5' : 'text-gray-400'
+                                    isSelected ? selectedChevron : 'text-gray-400'
                                   }`}
                                 />
                               </div>
@@ -374,90 +382,7 @@ export default function ScheduleBoard({ initialSchedules, profile }: Props) {
                         })
                       )}
                     </div>
-                  )}
-
-                  {/* DECEMBER */}
-                  {visibleMonths.includes(12) && (selectedMonth === 'ALL' || selectedMonth === 12) && (
-                    <div className="space-y-2.5">
-                      <div className="flex items-center gap-2 pb-1 border-b-2 border-dashed border-gray-300">
-                        <span className="neo-sticker bg-brand-green text-white text-xs font-black">
-                          THÁNG 12
-                        </span>
-                      </div>
-
-                      {decEvents.length === 0 ? (
-                        <p className="text-xs text-gray-400 italic py-2">Không tìm thấy sự kiện nào.</p>
-                      ) : (
-                        decEvents.map((item) => {
-                          const isSelected = activeEvent?.id === item.id;
-                          return (
-                            <div
-                              key={item.id}
-                              onClick={() => handleSelectEvent(item)}
-                              className={`p-2.5 rounded-xl border-2 cursor-pointer transition-all flex items-start gap-3 ${
-                                isSelected
-                                  ? 'bg-emerald-100 border-black shadow-brutal translate-x-1 ring-2 ring-brand-green'
-                                  : 'border-gray-200 hover:border-black hover:bg-emerald-50/70 hover:shadow-brutal-sm'
-                              }`}
-                            >
-                              {/* Date Display */}
-                              <span className="text-base sm:text-lg font-black text-[#218c54] whitespace-nowrap font-cocogoose min-w-[70px]">
-                                {item.dateDisplay}
-                              </span>
-
-                              {/* Content */}
-                              <div className="flex-1 space-y-1">
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                  {item.category === 'STAGE' && (
-                                    <span className="text-[11px] font-black text-black">
-                                      (STAGE)
-                                    </span>
-                                  )}
-                                  <h4 className="text-xs sm:text-sm font-extrabold text-black uppercase leading-tight font-cocogoose">
-                                    {item.title}
-                                  </h4>
-                                  {item.noteIcon && (
-                                    <span className="text-sm">{item.noteIcon}</span>
-                                  )}
-                                  {item.status === 'TBU' && (
-                                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1 rounded border border-emerald-300">
-                                      (TBU)
-                                    </span>
-                                  )}
-                                </div>
-
-                                {/* Location */}
-                                {item.location && (
-                                  <div>
-                                    <span
-                                      className={`inline-block text-[10px] font-black uppercase px-2 py-0.5 rounded border ${getLocationBadgeClass(
-                                        item.locationColor
-                                      )}`}
-                                    >
-                                      {item.location.toUpperCase() === 'ONLINE' || item.locationType === 'ONLINE'
-                                        ? '🌐 ONLINE'
-                                        : item.location.toUpperCase() === 'PRIVATE' || item.locationType === 'PRIVATE'
-                                        ? '🔒 PRIVATE'
-                                        : `📍 ${item.location}`}
-                                    </span>
-                                  </div>
-                                )}
-                              </div>
-
-                              {/* Arrow icon */}
-                              <div className="self-center">
-                                <ChevronRight
-                                  className={`w-4 h-4 transition-transform ${
-                                    isSelected ? 'text-brand-green translate-x-0.5' : 'text-gray-400'
-                                  }`}
-                                />
-                              </div>
-                            </div>
-                          );
-                        })
-                      )}
-                    </div>
-                  )}
+                  ))}
                 </div>
 
                 {/* Footer of Clipboard */}

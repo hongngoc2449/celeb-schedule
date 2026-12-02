@@ -3,6 +3,13 @@
 import { useState } from 'react';
 import { ScheduleItem, ScheduleCategory, LocationBadgeColor, ScheduleStatus, LocationType } from '@/types';
 import {
+  ALL_SCHEDULE_MONTHS,
+  resolveManagedScheduleMonths,
+  scheduleMonthLabel,
+  scheduleMonthToneClass,
+  sortScheduleMonths,
+} from '@/lib/scheduleMonths';
+import {
   Plus,
   Edit2,
   Trash2,
@@ -56,9 +63,10 @@ export default function ScheduleManagerClient({
 }: Props) {
   const [schedules, setSchedules] = useState<ScheduleItem[]>(initialSchedules);
   const [search, setSearch] = useState('');
-  const [filterMonth, setFilterMonth] = useState<'ALL' | 11 | 12>('ALL');
+  const [filterMonth, setFilterMonth] = useState<'ALL' | number>('ALL');
   const [visibleMonths, setVisibleMonths] = useState<number[]>(initialVisibleMonths);
   const [savingMonths, setSavingMonths] = useState(false);
+  const managedMonths = resolveManagedScheduleMonths(schedules, visibleMonths);
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -75,6 +83,27 @@ export default function ScheduleManagerClient({
   };
 
   /**
+   * Tự bật hiện tháng trên public khi admin tạo/sửa sự kiện thuộc tháng đó.
+   * @param {number | undefined} month Tháng sự kiện.
+   */
+  async function ensureMonthVisible(month?: number) {
+    if (!month || visibleMonths.includes(month)) return;
+    const next = sortScheduleMonths([...visibleMonths, month]);
+    try {
+      const response = await fetch('/api/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ visibleScheduleMonths: next }),
+      });
+      if (!response.ok) return;
+      setVisibleMonths(next);
+      showToast(`Đã tự hiện Tháng ${month} trên trang public`);
+    } catch (error) {
+      console.error('Auto-show schedule month failed:', error);
+    }
+  }
+
+  /**
    * Bật/tắt tháng trên trang public. Luôn giữ ít nhất 1 tháng.
    * @param {number} month Tháng cần đổi.
    */
@@ -86,7 +115,7 @@ export default function ScheduleManagerClient({
     }
     const next = isVisible
       ? visibleMonths.filter((value) => value !== month)
-      : [...visibleMonths, month].sort((left, right) => left - right);
+      : sortScheduleMonths([...visibleMonths, month]);
     setSavingMonths(true);
     try {
       const response = await fetch('/api/profile', {
@@ -169,6 +198,7 @@ export default function ScheduleManagerClient({
           setSchedules((prev) =>
             prev.map((s) => (s.id === editingItem.id ? data.schedule : s))
           );
+          await ensureMonthVisible(data.schedule.month);
           setIsModalOpen(false);
           showToast('Đã cập nhật lịch trình thành công!');
         } else {
@@ -184,6 +214,7 @@ export default function ScheduleManagerClient({
         const data = await res.json();
         if (res.ok) {
           setSchedules((prev) => [...prev, data.schedule]);
+          await ensureMonthVisible(data.schedule?.month || cleanData.month);
           setIsModalOpen(false);
           showToast('Đã thêm lịch trình mới thành công!');
         } else {
@@ -255,7 +286,7 @@ export default function ScheduleManagerClient({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {[11, 12].map((month) => {
+          {managedMonths.map((month) => {
             const on = visibleMonths.includes(month);
             return (
               <button
@@ -264,11 +295,7 @@ export default function ScheduleManagerClient({
                 disabled={savingMonths}
                 onClick={() => toggleVisibleMonth(month)}
                 className={`neo-btn px-3 py-1.5 text-xs disabled:opacity-60 ${
-                  on
-                    ? month === 11
-                      ? 'bg-brand-yellow text-black'
-                      : 'bg-brand-green text-white'
-                    : 'bg-gray-200 text-gray-600 line-through'
+                  on ? scheduleMonthToneClass(month, 'sticker') : 'bg-gray-200 text-gray-600 line-through'
                 }`}
               >
                 {on ? `Đang hiện T${month}` : `Đang ẩn T${month}`}
@@ -276,11 +303,14 @@ export default function ScheduleManagerClient({
             );
           })}
         </div>
+        <p className="text-xs font-semibold text-gray-500">
+          Tạo sự kiện tháng mới sẽ tự hiện tháng đó trên public; có thể tắt lại bất kỳ lúc nào.
+        </p>
       </div>
 
       {/* Search & Month Filters */}
       <div className="neo-box p-4 bg-white flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <button
             onClick={() => setFilterMonth('ALL')}
             className={`neo-btn px-3 py-1.5 text-xs ${
@@ -289,22 +319,17 @@ export default function ScheduleManagerClient({
           >
             Tất Cả ({schedules.length})
           </button>
-          <button
-            onClick={() => setFilterMonth(11)}
-            className={`neo-btn px-3 py-1.5 text-xs ${
-              filterMonth === 11 ? 'bg-brand-red text-white' : 'bg-white text-black'
-            }`}
-          >
-            Tháng 11 ({schedules.filter((s) => s.month === 11).length})
-          </button>
-          <button
-            onClick={() => setFilterMonth(12)}
-            className={`neo-btn px-3 py-1.5 text-xs ${
-              filterMonth === 12 ? 'bg-brand-green text-white' : 'bg-white text-black'
-            }`}
-          >
-            Tháng 12 ({schedules.filter((s) => s.month === 12).length})
-          </button>
+          {managedMonths.map((month) => (
+            <button
+              key={month}
+              onClick={() => setFilterMonth(month)}
+              className={`neo-btn px-3 py-1.5 text-xs ${
+                filterMonth === month ? scheduleMonthToneClass(month, 'tab') : 'bg-white text-black'
+              }`}
+            >
+              {scheduleMonthLabel(month)} ({schedules.filter((item) => item.month === month).length})
+            </button>
+          ))}
         </div>
 
         <div className="relative w-full sm:w-72">
@@ -615,11 +640,11 @@ export default function ScheduleManagerClient({
                       onChange={(e) => setFormData({ ...formData, month: Number(e.target.value) })}
                       className="neo-input w-full text-sm"
                     >
-                      <option value={11}>Tháng 11</option>
-                      <option value={12}>Tháng 12</option>
-                      <option value={1}>Tháng 1</option>
-                      <option value={2}>Tháng 2</option>
-                      <option value={3}>Tháng 3</option>
+                      {ALL_SCHEDULE_MONTHS.map((month) => (
+                        <option key={month} value={month}>
+                          {scheduleMonthLabel(month)}
+                        </option>
+                      ))}
                     </select>
                   </div>
 

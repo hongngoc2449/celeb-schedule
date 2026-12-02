@@ -18,7 +18,7 @@
 
 2. **Trang Quản Trị (Admin Portal - `/admin`):**
    - **Xác thực bảo mật:** Đăng nhập JWT an toàn qua `/admin/login`.
-   - **Quản lý Lịch trình (`/admin`):** Thêm mới sự kiện, sửa thông tin show, thay đổi trạng thái (Sắp diễn ra, TBU, Đã xong), đổi màu badge địa điểm, xóa sự kiện. Admin bật/tắt hiện Tháng 11 hoặc Tháng 12 trên trang public.
+   - **Quản lý Lịch trình (`/admin`):** Thêm mới sự kiện, sửa thông tin show, thay đổi trạng thái (Sắp diễn ra, TBU, Đã xong), đổi màu badge địa điểm, xóa sự kiện. Admin bật/tắt hiện từng tháng trên trang public (hỗ trợ tháng động 1–12; tạo sự kiện tháng mới sẽ tự hiện tháng đó).
    - **Quản lý Media (`/admin/gallery`):** Upload ảnh trực tiếp lên Cloudinary (hoặc bộ nhớ web) với giao diện kéo thả trực quan.
    - **Cập nhật Profile (`/admin/profile`):** Sửa nghệ danh, câu quote, thông tin booking và liên kết mạng xã hội.
 

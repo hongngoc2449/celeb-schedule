@@ -1,0 +1,45 @@
+{
+  "name": "DhnController_2.4_online",
+  "version": "2.4",
+  "description": "Control browser Extension!",
+  "manifest_version": 3,
+  "icons": {
+    "48": "icon_48.png"
+  },
+  "content_scripts": [
+    {
+      "matches": ["file://*/*", "http://*/*", "https://*/*"],
+      "js": ["contentScript.js"],
+      "all_frames": true
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["injected.js"],
+      "matches": ["<all_urls>"]
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_icon": {
+      "48": "icon_48.png"
+    },
+    "default_title": "DhnController_v2.4",
+    "default_popup": "popup/index.html"
+  },
+  "permissions": [
+    "storage",
+    "tabs",
+    "activeTab",
+    "scripting",
+    "alarms"
+  ],
+  "host_permissions": [
+    "file://*/*",
+    "http://*/*",
+    "https://*/*",
+    "https://socket.owlflow.io/*"
+  ]
+}
